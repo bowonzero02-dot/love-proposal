@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08050b">
+<title>For You ❤️</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08050b}
+body{font-family:Arial,"Noto Sans Thai",sans-serif;color:white}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.screen{
+  position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+  padding:24px;text-align:center;transition:opacity .7s,transform .7s;
+}
+.hidden{opacity:0;pointer-events:none;transform:scale(1.04)}
+.card{width:min(92vw,560px)}
+.eyebrow{font-size:13px;letter-spacing:4px;color:#eab6c7;text-transform:uppercase;margin-bottom:18px}
+h1{font-size:clamp(30px,8vw,64px);line-height:1.08;margin:0 0 18px;text-shadow:0 0 28px rgba(255,130,170,.55)}
+p{font-size:clamp(16px,4.5vw,22px);line-height:1.7;color:#eadfe5;margin:10px 0}
+button{
+  border:0;border-radius:999px;padding:15px 28px;margin-top:22px;font-size:17px;font-weight:700;
+  color:#fff;background:linear-gradient(135deg,#f06b9c,#b96be8);box-shadow:0 10px 35px rgba(236,102,158,.28);
+  cursor:pointer;-webkit-tap-highlight-color:transparent
+}
+button:active{transform:scale(.96)}
+#final .question{font-size:clamp(34px,9vw,70px);font-weight:800;line-height:1.08}
+#yes{font-size:19px;padding:17px 42px}
+.small{font-size:12px!important;color:#a99ba4!important;margin-top:24px}
+.heart{font-size:60px;animation:pulse 1.15s infinite;filter:drop-shadow(0 0 18px #ff75a7)}
+@keyframes pulse{50%{transform:scale(1.15)}}
+#musicHint{position:fixed;bottom:14px;left:0;right:0;z-index:5;text-align:center;font-size:11px;color:#82757f}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<section id="start" class="screen">
+  <div class="card">
+    <div class="heart">♡</div>
+    <div class="eyebrow">Something I made for you</div>
+    <h1>มีบางอย่าง<br>อยากบอกคุณ ❤️</h1>
+    <p>กดตรงนี้นะ...</p>
+    <button onclick="next('start','story1')">เปิดดู</button>
+  </div>
+</section>
+
+<section id="story1" class="screen hidden">
+  <div class="card">
+    <div class="eyebrow">For you</div>
+    <p>ตั้งแต่วันที่เราได้รู้จักกัน<br>
+    วันธรรมดาของผมก็ดูมีความหมายขึ้นมา</p>
+    <button onclick="next('story1','story2')">อ่านต่อ</button>
+  </div>
+</section>
+
+<section id="story2" class="screen hidden">
+  <div class="card">
+    <div class="eyebrow">One thing</div>
+    <p>ผมอาจไม่ได้เก่งเรื่องการพูด<br>
+    แต่มีเรื่องหนึ่งที่ผมอยากพูดให้ชัดเจน</p>
+    <button onclick="next('story2','story3')">คืออะไร?</button>
+  </div>
+</section>
+
+<section id="story3" class="screen hidden">
+  <div class="card">
+    <div class="eyebrow">My answer</div>
+    <p>ผมอยากอยู่ข้างคุณ<br>
+    อยากสร้างความทรงจำดี ๆ ไปด้วยกัน<br>
+    และอยากดูแลความสัมพันธ์ของเราให้ดีที่สุด</p>
+    <button onclick="next('story3','final')">มีคำถามหนึ่ง...</button>
+  </div>
+</section>
+
+<section id="final" class="screen hidden">
+  <div class="card">
+    <div class="heart">♥</div>
+    <div class="eyebrow">One last question</div>
+    <div class="question">Will you be<br>my girlfriend? ❤️</div>
+    <button id="yes" onclick="yes()">YES ❤️</button>
+    <p class="small">ไม่ต้องรีบตอบก็ได้นะ<br>ผมอยากให้คุณตอบจากความรู้สึกของคุณจริง ๆ</p>
+  </div>
+</section>
+
+<section id="answer" class="screen hidden">
+  <div class="card">
+    <div class="heart">♥</div>
+    <div class="eyebrow">Thank you</div>
+    <h1>งั้นตั้งแต่วันนี้<br>เราเป็นแฟนกันนะ ❤️</h1>
+    <p>ขอบคุณที่เลือกผม</p>
+    <p>จากนี้ไป เรามาสร้างความทรงจำดี ๆ ด้วยกันนะ 🦋</p>
+  </div>
+</section>
+
+<div id="musicHint">แตะหน้าจอเพื่อเริ่มเสียง (ถ้าเปิดเพลงที่คุณใส่ไว้)</div>
+
+<script>
+const canvas=document.getElementById("c"),ctx=canvas.getContext("2d");
+let W,H,dpr,particles=[],hearts=[],running=true;
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  canvas.width=W*dpr; canvas.height=H*dpr; canvas.style.width=W+"px"; canvas.style.height=H+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0); build();
+}
+function hp(t,s){
+  return {x:16*Math.sin(t)**3*s,
+    y:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*s};
+}
+function build(){
+  particles=[];
+  const s=Math.min(W,H)/38;
+  for(let layer=0;layer<5;layer++){
+    for(let i=0;i<170;i++){
+      const t=2*Math.PI*i/170;
+      const p=hp(t,s*(.78+layer*.055));
+      particles.push({x:p.x,y:p.y,phase:Math.random()*6.28,
+        text:Math.random()<.15?"♥":"I love you"});
+    }
+  }
+}
+function draw(t){
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H*.54,beat=1+Math.sin(t*.0027)*.035;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  for(const p of particles){
+    const a=.35+.45*(.5+.5*Math.sin(t*.002+p.phase));
+    ctx.globalAlpha=a;
+    ctx.fillStyle=p.text==="♥"?"#ff75a7":"#ffb6c1";
+    ctx.shadowBlur=10;ctx.shadowColor="#ff4f91";
+    ctx.font=p.text==="♥"?"11px Arial":"7px Arial";
+    ctx.fillText(p.text,cx+p.x*beat,cy+p.y*beat);
+  }
+  ctx.shadowBlur=0;ctx.globalAlpha=1;
+  for(const h of hearts){
+    h.y-=h.v;h.rot+=h.v*.02;h.a-=.006;
+    ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.rot);ctx.globalAlpha=Math.max(0,h.a);
+    ctx.font=h.size+"px Arial";ctx.fillStyle="#ff79aa";ctx.fillText("♥",0,0);ctx.restore();
+  }
+  hearts=hearts.filter(h=>h.a>0);
+  if(running)requestAnimationFrame(draw);
+}
+function next(a,b){
+  document.getElementById(a).classList.add("hidden");
+  setTimeout(()=>document.getElementById(b).classList.remove("hidden"),450);
+}
+function yes(){
+  next("final","answer");
+  for(let i=0;i<180;i++){
+    const ang=Math.random()*Math.PI*2,rad=1+Math.random()*5;
+    hearts.push({x:W/2,y:H*.48,v:1+Math.random()*3,
+      rot:Math.random()*6.28,size:10+Math.random()*20,a:1,
+      dx:Math.cos(ang)*rad,dy:Math.sin(ang)*rad});
+  }
+  for(const h of hearts){h.x+=h.dx*12;h.y+=h.dy*12}
+}
+addEventListener("resize",resize);
+addEventListener("pointerdown",()=>document.getElementById("musicHint").style.display="none",{once:true});
+resize();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
